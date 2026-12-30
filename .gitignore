@@ -1,0 +1,5 @@
+videos/
+audio/*
+!audio/musica.mp3
+__pycache__/
+plan.json
