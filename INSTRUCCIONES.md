@@ -28,3 +28,5 @@ Objetivo: preparar y programar en Metricool los 5 videos del DÍA SIGUIENTE (fec
 10. Sube `usadas.csv` a la rama main (commit y push).
 11. Si algo falla (créditos, permisos, descargas), no publiques nada a medias con errores: programa solo los videos correctos
     y avisa claramente qué faltó. Termina con un resumen corto en español: temas, preguntas, respuestas y horarios.
+12. Antes de terminar, revisa con `getScheduledPosts` las publicaciones de ayer y de hoy. Si alguna red aparece con status ERROR,
+    dilo en el resumen (red, video y motivo). No la vuelvas a publicar sin que la persona lo pida.
