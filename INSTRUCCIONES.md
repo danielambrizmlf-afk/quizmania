@@ -19,6 +19,7 @@ Objetivo: preparar y programar en Metricool los 5 videos del DÍA SIGUIENTE (fec
 6. `creative_get_flow_run_status` con todos los session_ids y `_save_result_to_file: true`, hasta que todos terminen.
 7. `python3 diario.py render plan.json <archivo_resultado.json>`. Mira un fotograma de cada video antes de seguir
    (texto completo y respuesta correcta marcada en verde).
+   El diseño vive en `diseno.py`: todo lo que hay que leer queda entre x=120 y x=960 porque los celulares recortan los lados.
 8. `python3 diario.py media AAAA-MM-DD` (reemplaza la rama `media` de este repositorio; devuelve 5 enlaces).
 9. Metricool `createScheduledPost` por video, hora según el paso 3, timezone America/Mexico_City, draft false, autoPublish true:
    providers tiktok, instagram, facebook, youtube; text = pregunta + emoji + 5 hashtags (#quiz #trivia #tema ... #quizmania);

@@ -5,20 +5,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 import generar as g
+import diseno as d_
 
-FPS, SR, S = 30, 44100, 0.75
-CW, CH, OY = 1080, 1920, 0
-EXTRA = 400                      # alto extra (a 1440) para llenar 9:16
-QY = int(775*S)
-FIL = [int(y*S) for y in (1190, 1415, 1640)]
-CY = int((1786+EXTRA)*S)
+FPS, SR = 30, 44100
+CW, CH = d_.CW, d_.CH
 
 def clamp(x): return max(0.0, min(1.0, x))
 def out_back(x):
     x = clamp(x); c = 1.9
     return 1 + (c+1)*(x-1)**3 + c*(x-1)**2
 def out3(x): return 1-(1-clamp(x))**3
-def chico(im): return im.resize((int(im.width*S), int(im.height*S)), Image.LANCZOS)
 
 # ---------- sonidos ----------
 def tono(f0, f1, dur, caida, vol):
@@ -46,36 +42,6 @@ def leer(p, desde=0):
     return np.frombuffer(b, np.float32).astype(float)
 
 # ---------- piezas ----------
-def recorte(img, caja, forma):
-    m = Image.new("L", img.size, 0); d = ImageDraw.Draw(m)
-    if forma == "hex":
-        d.polygon([(30,685),(150,478),(1290,478),(1410,685),(1290,895),(150,895)], fill=255)
-    else:
-        d.rounded_rectangle((caja[0]+6, caja[1]+6, caja[2]-6, caja[3]-6), 88, fill=255)
-    pieza = img.convert("RGBA"); pieza.putalpha(m.filter(ImageFilter.GaussianBlur(5)))
-    return chico(pieza.crop(caja))
-
-def rampa(W, h, ini, fin, sube):
-    """Máscara de altura h que se desvanece entre las filas ini y fin."""
-    col = Image.new("L", (1, h))
-    for y in range(h):
-        t = clamp((y-ini)/(fin-ini))
-        col.putpixel((0, y), int(255*(t if sube else 1-t)))
-    return col.resize((W, h))
-
-def fondo_limpio(base):
-    W, H = base.size; alto = H+EXTRA
-    col = Image.new("RGB", (1, alto))
-    for y in range(alto):
-        t = clamp((y-462)/(1470+EXTRA))
-        col.putpixel((0, y), (int(14+6*t), 14, int(82+20*t)))
-    out = col.resize((W, alto))
-    arriba = base.crop((0, 0, W, 466))
-    out.paste(arriba, (0, 0), rampa(W, 466, 432, 465, False))
-    abajo = base.crop((0, 1530, W, H))
-    out.paste(abajo, (0, 1530+EXTRA), rampa(W, H-1530, 0, 130, True))
-    return out
-
 def estrella(r, color):
     im = Image.new("RGBA", (r*6, r*6)); d = ImageDraw.Draw(im); c = r*3
     pts = [(c+(r if i%2 == 0 else r*0.35)*math.cos(i*math.pi/4), c+(r if i%2 == 0 else r*0.35)*math.sin(i*math.pi/4)) for i in range(8)]
@@ -93,7 +59,7 @@ def poner(lienzo, pieza, cx, cy, esc=1.0, alfa=1.0, ang=0):
 
 def letrero(s, tam, color, borde=(10,8,60)):
     f = g.fuente(tam, "Black Italic")
-    while f.getlength(s) > 940: tam -= 4; f = g.fuente(tam, "Black Italic")
+    while f.getlength(s) > 740: tam -= 4; f = g.fuente(tam, "Black Italic")
     im = Image.new("RGBA", (int(f.getlength(s))+90, int(tam*1.6)))
     d = ImageDraw.Draw(im)
     d.text((im.width/2, im.height/2), s, font=f, fill=color+(255,), anchor="mm", stroke_width=max(5, tam//13), stroke_fill=borde+(255,))
@@ -101,19 +67,13 @@ def letrero(s, tam, color, borde=(10,8,60)):
 
 def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡ALTO!", "¿PUEDES ACERTAR", "EN 5 SEGUNDOS?")):
     rnd = random.Random(semilla)
-    base, resp = g.pantalla(q)
     ops = [q["a"], q["b"], q["c"]]; ok = "ABC".index(q["correcta"])
-    normales, luz = [], []
-    for i, op in enumerate(ops):
-        tam = 90
-        while g.fuente(tam).getlength(op) > 830: tam -= 2
-        caja = (80, g.FILAS[i]-100, 1360, g.FILAS[i]+100)
-        normales.append(recorte(base, caja, "bar"))
-        luz.append(recorte(g.iluminar(base, i, op, g.fuente(tam)), caja, "bar"))
-    verde = recorte(resp, (80, g.FILAS[ok]-100, 1360, g.FILAS[ok]+100), "bar")
-    pregunta = recorte(base, (0, 455, 1440, 915), "hex")
-    limpio = fondo_limpio(base)
-    marco = chico(limpio).convert("RGB")
+    normales = [d_.opcion("ABC"[i], op) for i, op in enumerate(ops)]
+    luz = [d_.opcion("ABC"[i], op, "luz") for i, op in enumerate(ops)]
+    verde = d_.opcion("ABC"[ok], ops[ok], "verde")
+    pregunta = d_.pregunta(q["pregunta"])
+    logo, etiqueta = d_.logo(q["categoria"]), d_.categoria(q["categoria"])
+    marco = d_.fondo(q["categoria"])
     oscuro = ImageEnhance.Brightness(marco.filter(ImageFilter.GaussianBlur(14))).enhance(0.35)
 
     # rayos giratorios
@@ -147,7 +107,7 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
             lz.paste((120, 80, 255), (CW//2-800, 950-800), rot.point(lambda v: v*2))
         else:
             zona = Image.new("L", (CW, CH), 0); zona.paste(rot, (CW//2-800, 900-800))
-            corte = Image.new("L", (CW, CH), 0); ImageDraw.Draw(corte).rectangle((0, 360, CW, 1500), fill=255)
+            corte = Image.new("L", (CW, CH), 0); ImageDraw.Draw(corte).rectangle((0, 520, CW, 1600), fill=255)
             corte = corte.filter(ImageFilter.GaussianBlur(25))
             lz.paste((110, 90, 255), (0, 0), Image.composite(zona, Image.new("L", (CW, CH), 0), corte))
         for sp, x, y, v, fase in parts:
@@ -164,23 +124,25 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
             poner(lz, h4, CW/2, 1500, out_back((t-1.15)/0.3), sal)
         else:
             u = t - H
-            e = out_back(u/0.45)
-            poner(lz, pregunta, CW/2, QY + 4*math.sin(t*2), 1.02*e*(1+0.008*math.sin(t*3)))
+            e = out3(u/0.45)
+            poner(lz, logo, CW/2, d_.Y_LOGO, 1, e)
+            poner(lz, etiqueta, CW/2, d_.Y_CATEGORIA, 0.6+0.4*e)
+            poner(lz, pregunta, CW/2, d_.Y_PREGUNTA + 4*math.sin(t*2), 0.6+0.4*e)
             for i in range(3):
                 ini = m[i] - 0.2
                 if t < ini: continue
-                p = out_back((t-ini)/0.4)
+                p = out3((t-ini)/0.4)
                 x = CW/2 + (1-p)*(-1100 if i != 1 else 1100)
                 habla = m[i] <= t < m[i+1]
                 pieza = luz[i] if habla else normales[i]
-                esc = 1 + (0.035*abs(math.sin((t-m[i])*5)) if habla else 0)
+                esc = 1 + (0.025*abs(math.sin((t-m[i])*5)) if habla else 0)
                 alfa = 1.0
                 if t >= R:
                     if i == ok:
-                        pieza = verde; esc = 1 + 0.12*math.exp(-(t-R)*4)*abs(math.cos((t-R)*11)) + 0.025*math.sin((t-R)*6)
+                        pieza = verde; esc = 1 + 0.045*math.exp(-(t-R)*4)*abs(math.cos((t-R)*11)) + 0.012*math.sin((t-R)*6)
                     else:
                         alfa = 1 - 0.6*clamp((t-R)/0.3)
-                poner(lz, pieza, x, OY+FIL[i], esc, alfa)
+                poner(lz, pieza, x, d_.Y_OPCIONES[i], esc, alfa)
 
         if C <= t < R:                                     # cuenta atrás
             v = t - C; n = 5 - int(v); frac = v % 1
@@ -190,7 +152,7 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
             d.ellipse((12, 12, 288, 288), fill=(12,18,70,245), outline=(60,60,120), width=20)
             d.arc((12, 12, 288, 288), -90, -90+360*(1-v/5), fill=col, width=20)
             d.text((150, 150), str(n), font=g.fuente(150), fill="white", anchor="mm", stroke_width=4, stroke_fill=col)
-            poner(lz, disco, CW/2, CY, 1 + 0.28*math.exp(-frac*9))
+            poner(lz, disco, CW/2, d_.Y_CUENTA, 0.78*(1 + 0.2*math.exp(-frac*9)))
             if rojo:
                 borde = Image.new("L", (CW, CH), int(150*math.exp(-frac*5)))
                 ImageDraw.Draw(borde).rounded_rectangle((45, 45, CW-45, CH-45), 80, fill=0)
@@ -201,9 +163,9 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
             if v < 1.8:
                 for sp, ang, vel, ex in confeti:
                     x = CW/2 + math.cos(ang)*vel*v*0.9 + ex*v
-                    y = OY+FIL[ok] + math.sin(ang)*vel*v + 900*v*v
+                    y = d_.Y_OPCIONES[ok] + math.sin(ang)*vel*v + 900*v*v
                     poner(lz, sp, x, y, 1.3, 1-clamp((v-1.2)/0.6))
-            poner(lz, cta, CW/2, CY, out_back((v-2.2)/0.4)*(1+0.04*math.sin(t*7)))
+            poner(lz, cta, CW/2, d_.Y_CUENTA, out_back((v-2.2)/0.4)*(1+0.04*math.sin(t*7)))
 
         # destellos de transición
         for momento, fuerza in ((H, 0.8), (R, 0.55)):
