@@ -1,0 +1,16 @@
+{"escenas":[
+ {"desde":"Tu idea","img":1,"arriba":"TU IDEA DEL TIEMPO","abajo":"ESTÁ MAL","color":[255,110,110]},
+ {"desde":"Cleopatra vivió","img":2,"arriba":"CLEOPATRA ESTÁ","abajo":"MÁS CERCA DE TI","color":[255,205,40]},
+ {"desde":"Cuando ella","img":2,"arriba":"LA PIRÁMIDE YA TENÍA","abajo":"2,500 AÑOS","color":[255,165,45]},
+ {"desde":"En cambio","img":2,"arriba":"DE ELLA A LA LUNA","abajo":"UNOS 2,000","color":[120,215,255]},
+ {"desde":"Pero hay","img":3,"arriba":"PERO HAY ALGO","abajo":"MÁS RARO","color":[205,160,255]},
+ {"desde":"Cuando Egipto","img":3,"arriba":"HABÍA PIRÁMIDES","abajo":"Y MAMUTS","color":[120,215,255]},
+ {"desde":"Y mira","img":4,"arriba":"Y MIRA","abajo":"ESTO","color":[255,205,40]},
+ {"desde":"Plutón se","img":4,"arriba":"PLUTÓN: DESCUBIERTO","abajo":"EN 1930","color":[255,165,45]},
+ {"desde":"y desde","img":4,"arriba":"Y NO HA DADO","abajo":"NI UNA VUELTA","color":[255,110,110]},
+ {"desde":"Ahora adivina","img":5,"arriba":"AHORA","abajo":"ADIVINA","color":[255,205,40]},
+ {"desde":"Qué existió","img":5,"arriba":"¿QUÉ EXISTIÓ","abajo":"PRIMERO?","color":[255,205,40]},
+ {"desde":"Es la","img":5,"arriba":"¡ES LA","abajo":"B!","color":[90,240,140]},
+ {"desde":"En Oxford","img":5,"arriba":"OXFORD LE GANA","abajo":"POR 200 AÑOS","color":[90,240,140]},
+ {"desde":"Lo sabías","img":1,"arriba":"SIGUE A","abajo":"QUIZMANÍA","color":[255,205,40]}],
+ "adivina":{"desde":"Qué existió","opciones":["TENOCHTITLAN","UNIV. DE OXFORD"],"correcta":1,"pausa":"segundos.","respuesta":"Es la"}}
