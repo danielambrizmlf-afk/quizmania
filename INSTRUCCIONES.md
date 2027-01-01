@@ -22,7 +22,8 @@ Objetivo: preparar y programar en Metricool los 5 videos del DÍA SIGUIENTE (fec
    El diseño vive en `diseno.py`: todo lo que hay que leer queda entre x=120 y x=960 porque los celulares recortan los lados.
 8. `python3 diario.py media AAAA-MM-DD` (reemplaza la rama `media` de este repositorio; devuelve 5 enlaces).
 9. Metricool `createScheduledPost` por video, hora según el paso 3, timezone America/Mexico_City, draft false, autoPublish true:
-   providers tiktok, instagram, facebook, youtube; text = pregunta + emoji + 5 hashtags (#quiz #trivia #tema ... #quizmania);
+   providers tiktok, instagram, facebook en los 5; youtube SOLO en los videos de las 09:00 y las 18:00
+   (en los de 12:00, 15:00 y 21:00 no pongas youtube ni youtubeData; prueba de 2 al día aprobada el 2027-01-01); text = pregunta + emoji + 5 hashtags (#quiz #trivia #tema ... #quizmania);
    tiktokData {title (máx. 90), isAigc true}; instagramData {type REEL}; facebookData {type REEL};
    youtubeData {title (máx. 100, termina en #Shorts), type short, privacy public, madeForKids false}; media [enlace].
    No pongas la respuesta en el texto.
