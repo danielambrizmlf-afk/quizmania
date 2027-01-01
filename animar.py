@@ -3,7 +3,7 @@
 import math, random, subprocess, sys, tempfile, wave
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from PIL import Image, ImageDraw, ImageFilter
 import generar as g
 import diseno as d_
 
@@ -74,7 +74,6 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
     pregunta = d_.pregunta(q["pregunta"])
     logo, etiqueta = d_.logo(q["categoria"]), d_.categoria(q["categoria"])
     marco = d_.fondo(q["categoria"])
-    oscuro = ImageEnhance.Brightness(marco.filter(ImageFilter.GaussianBlur(14))).enhance(0.35)
 
     # rayos giratorios
     rayos = Image.new("L", (1600, 1600), 0); d = ImageDraw.Draw(rayos)
@@ -87,62 +86,43 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
     parts = [(rnd.choice(chispas), rnd.uniform(0, CW), rnd.uniform(0, CH), rnd.uniform(25, 90), rnd.uniform(0, 6.3)) for _ in range(34)]
     confeti = [(rnd.choice(chispas), rnd.uniform(-math.pi, 0), rnd.uniform(500, 1500), rnd.uniform(-200, 200)) for _ in range(90)]
 
-    voz_h, voz_p, voz_r = leer(voces[0]), leer(voces[1], recorte_pregunta), leer(voces[2])
-    H = len(voz_h)/SR + 0.25
+    voz_p, voz_r = leer(voces[1], recorte_pregunta), leer(voces[2])
+    H = 0.1                                # sin portada: la pregunta se ve desde el primer cuadro
     m = [H + x - recorte_pregunta for x in marcas]
     C = H + len(voz_p)/SR + 0.3            # inicio de la cuenta
     R = C + 5                               # respuesta
     total = R + len(voz_r)/SR + 1.0
 
-    h1 = letrero(gancho[0], 230, (255,222,20), (190,20,60))
-    h2 = letrero(gancho[1], 100, (255,255,255))
-    h3 = letrero(gancho[2], 112, (255,222,20))
-    h4 = letrero(q["categoria"].upper(), 62, (90,225,255))
+    reto = letrero(f"{gancho[1]} {gancho[2]}", 70, (255,222,20), (190,20,60))
     cta = letrero("¡SÍGUEME PARA MÁS!", 78, (255,222,20), (190,20,90))
 
     def cuadro(t):
-        lz = (marco if t >= H else oscuro).copy()
+        lz = marco.copy()
         rot = rayos.rotate(t*12, resample=Image.BILINEAR)
-        if t < H:
-            lz.paste((120, 80, 255), (CW//2-800, 950-800), rot.point(lambda v: v*2))
-        else:
-            zona = Image.new("L", (CW, CH), 0); zona.paste(rot, (CW//2-800, 900-800))
-            corte = Image.new("L", (CW, CH), 0); ImageDraw.Draw(corte).rectangle((0, 520, CW, 1600), fill=255)
-            corte = corte.filter(ImageFilter.GaussianBlur(25))
-            lz.paste((110, 90, 255), (0, 0), Image.composite(zona, Image.new("L", (CW, CH), 0), corte))
+        zona = Image.new("L", (CW, CH), 0); zona.paste(rot, (CW//2-800, 900-800))
+        corte = Image.new("L", (CW, CH), 0); ImageDraw.Draw(corte).rectangle((0, 520, CW, 1600), fill=255)
+        corte = corte.filter(ImageFilter.GaussianBlur(25))
+        lz.paste((110, 90, 255), (0, 0), Image.composite(zona, Image.new("L", (CW, CH), 0), corte))
         for sp, x, y, v, fase in parts:
             yy = (y - v*t) % CH
             poner(lz, sp, x + 25*math.sin(t*1.3+fase), yy, 1.0, 0.35+0.45*abs(math.sin(t*2+fase)))
 
-        if t < H:                                          # gancho
-            golpe = 1 + 2.2*(1-out3(t/0.25))
-            tiembla = math.sin(t*70)*14*(1-clamp((t-0.25)/0.35)) if t > 0.2 else 0
-            sal = 1 - clamp((t-(H-0.18))/0.18)
-            poner(lz, h1, CW/2+tiembla, 850, golpe*(1+0.03*math.sin(t*9)), sal, -4)
-            poner(lz, h2, CW/2, 1140, out_back((t-0.45)/0.3), sal)
-            poner(lz, h3, CW/2, 1270, out_back((t-0.8)/0.3)*(1+0.04*math.sin(t*10)), sal)
-            poner(lz, h4, CW/2, 1500, out_back((t-1.15)/0.3), sal)
-        else:
-            u = t - H
-            e = out3(u/0.45)
-            poner(lz, logo, CW/2, d_.Y_LOGO, 1, e)
-            poner(lz, etiqueta, CW/2, d_.Y_CATEGORIA, 0.6+0.4*e)
-            poner(lz, pregunta, CW/2, d_.Y_PREGUNTA + 4*math.sin(t*2), 0.6+0.4*e)
-            for i in range(3):
-                ini = m[i] - 0.2
-                if t < ini: continue
-                p = out3((t-ini)/0.4)
-                x = CW/2 + (1-p)*(-1100 if i != 1 else 1100)
-                habla = m[i] <= t < m[i+1]
-                pieza = luz[i] if habla else normales[i]
-                esc = 1 + (0.025*abs(math.sin((t-m[i])*5)) if habla else 0)
-                alfa = 1.0
-                if t >= R:
-                    if i == ok:
-                        pieza = verde; esc = 1 + 0.045*math.exp(-(t-R)*4)*abs(math.cos((t-R)*11)) + 0.012*math.sin((t-R)*6)
-                    else:
-                        alfa = 1 - 0.6*clamp((t-R)/0.3)
-                poner(lz, pieza, x, d_.Y_OPCIONES[i], esc, alfa)
+        poner(lz, logo, CW/2, d_.Y_LOGO)
+        poner(lz, etiqueta, CW/2, d_.Y_CATEGORIA)
+        poner(lz, pregunta, CW/2, d_.Y_PREGUNTA + 4*math.sin(t*2))
+        for i in range(3):
+            habla = m[i] <= t < m[i+1]
+            pieza = luz[i] if habla else normales[i]
+            esc = 1 + (0.025*abs(math.sin((t-m[i])*5)) if habla else 0)
+            alfa = 1.0
+            if t >= R:
+                if i == ok:
+                    pieza = verde; esc = 1 + 0.045*math.exp(-(t-R)*4)*abs(math.cos((t-R)*11)) + 0.012*math.sin((t-R)*6)
+                else:
+                    alfa = 1 - 0.6*clamp((t-R)/0.3)
+            poner(lz, pieza, CW/2, d_.Y_OPCIONES[i], esc, alfa)
+        if t < C:
+            poner(lz, reto, CW/2, d_.Y_CUENTA, 1 + 0.04*math.sin(t*8))
 
         if C <= t < R:                                     # cuenta atrás
             v = t - C; n = 5 - int(v); frac = v % 1
@@ -168,7 +148,7 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
             poner(lz, cta, CW/2, d_.Y_CUENTA, out_back((v-2.2)/0.4)*(1+0.04*math.sin(t*7)))
 
         # destellos de transición
-        for momento, fuerza in ((H, 0.8), (R, 0.55)):
+        for momento, fuerza in ((R, 0.55),):
             v = t - momento
             if 0 <= v < 0.25: lz = Image.blend(lz, Image.new("RGB", lz.size, "white"), fuerza*(1-v/0.25))
         return lz
@@ -177,10 +157,8 @@ def video(q, voces, marcas, salida, recorte_pregunta=0.0, semilla=7, gancho=("¡
     mezcla = np.zeros(int(SR*total)+SR)
     def mete(x, t, vol=1.0):
         i = int(SR*max(0, t)); x = x[:len(mezcla)-i]; mezcla[i:i+len(x)] += x*vol
-    mete(boom(), 0); mete(pop(), 0.45); mete(pop(), 0.8); mete(pop(), 1.15)
-    mete(voz_h, 0.05); mete(voz_p, H); mete(voz_r, R+0.35)
-    mete(whoosh(), H-0.3); mete(boom(), H, 0.5)
-    for i in range(3): mete(whoosh(0.3, 0.35), m[i]-0.3); mete(pop(), m[i]-0.02, 0.7)
+    mete(boom(), 0, 0.5); mete(voz_p, H); mete(voz_r, R+0.35)
+    for i in range(3): mete(pop(), m[i]-0.02, 0.7)
     for k in range(5): mete(tic(5-k), C+k); mete(tono(90, 50, 0.2, 18, 0.6), C+k)
     mete(ding(), R); mete(boom(), R, 0.6); mete(pop(), R+2.2)
     musica = leer(g.AQUI/"audio/musica.mp3")
